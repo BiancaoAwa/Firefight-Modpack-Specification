@@ -172,7 +172,7 @@ root, beside the payload.
 | `name` | string | REQUIRED | Display name, 1 to 64 Unicode characters. |
 | `version_name` | string | REQUIRED | Mod version as `X.Y.Z`: three decimal integers without leading zeros. |
 | `version_code` | integer | REQUIRED | Non-negative integer that orders releases of one mod; a greater value denotes a newer release. |
-| `game_version` | string | REQUIRED | Non-empty game release the payload targets, for example `"13.2.0"`. |
+| `game_version` | table | REQUIRED | Game releases the payload relates to; see below. |
 | `authors` | array of strings | REQUIRED | One or more non-empty author names. |
 | `id` | string | OPTIONAL | Stable identifier matching `[a-z0-9][a-z0-9._-]{0,63}`. |
 | `license` | string | OPTIONAL | SPDX licence expression, for example `"MIT"`. |
@@ -185,6 +185,23 @@ OPTIONAL field is absent.
 
 When `id` is absent, or is present and ignored under section 10, a consumer identifies the mod by the
 pair of its `name` and the archive file name.
+
+`game_version` is a table with the following keys. Each value is a game version string: one or more
+non-negative decimal integers without leading zeros separated by dots, for example `"13.2.0"` or
+`"13.2.0.0"`. Game version strings are compared component by component from the left as integers;
+missing trailing components count as zero.
+
+| Key | Type | Requirement | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | REQUIRED | Target game version: the release the payload targets. |
+| `min` | string | OPTIONAL | Minimum game version: the lowest release the payload is compatible with. |
+| `max` | string | OPTIONAL | Maximum game version: the highest release the payload is compatible with. |
+| `dev` | string | OPTIONAL | Development game version: the release the producer developed the payload against. Informational. |
+
+A producer MUST NOT set `min` greater than `max` and SHOULD keep `target` between `min` and `max`
+when both bounds are present. When `min` or `max` is absent, no bound on that side is declared. A
+consumer that knows the running game version SHOULD tell the user when it lies outside the declared
+bounds; the mismatch does not reject the package.
 
 Releases of one mod are ordered by `version_code` first. When two packages carry the same
 `version_code`, their `version_name` values are compared component by component as integers; the
@@ -218,9 +235,6 @@ version_name = "1.0.0"
 # Release order of the mod. REQUIRED. Non-negative; a greater value is a newer release.
 version_code = 1
 
-# Game release the payload targets. REQUIRED. Non-empty.
-game_version = "13.2.0"
-
 # Authors. REQUIRED. One or more non-empty names.
 authors = ["Example Author"]
 
@@ -229,6 +243,17 @@ license = "MIT"
 
 # Description. OPTIONAL. One line of plain text, at most 200 characters.
 description = "Replaces unit equipment tables."
+
+# Game releases. REQUIRED table. Every key is a game version string such as "13.2.0" or "13.2.0.0".
+# target: target game version, the release the payload targets. REQUIRED.
+# min: minimum game version, the lowest compatible release. OPTIONAL.
+# max: maximum game version, the highest compatible release. OPTIONAL.
+# dev: development game version, the release the producer developed against. OPTIONAL, informational.
+[game_version]
+target = "13.2.0"
+min = "13.2.0"
+max = "13.3.0"
+dev = "13.2.0"
 
 # User-facing links. OPTIONAL. Each entry: url (REQUIRED, absolute https URL),
 # title (OPTIONAL, defaults to the URL).
@@ -366,7 +391,9 @@ precedence over a general row.
 | `name` is empty or longer than 64 characters | error |
 | `version_name` does not match `X.Y.Z` as defined in section 6.3 | error |
 | `version_code` is negative | error |
-| `game_version` is empty | error |
+| `game_version` is not a table, `game_version.target` is missing, or `game_version.target` is not a game version string | error |
+| `game_version.min`, `game_version.max` or `game_version.dev` is not a game version string | error |
+| `game_version.min` is greater than `game_version.max` | error |
 | `authors` is empty or contains an empty string | error |
 | An OPTIONAL field has a type other than the one declared in section 6.3 | error |
 | `id` is a string that does not match the pattern of section 6.3 | warning; the field is ignored, and identity falls back as described in section 6.3 |

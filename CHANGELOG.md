@@ -38,6 +38,8 @@
   `version_code` are ordered by `version_name` compared component by component.
 - `homepage` is replaced by `links`, an optional array of user-facing links with a required `https`
   URL and an optional title.
+- `game_version` becomes a table of game releases: `target` (REQUIRED), `min`, `max` and `dev`.
+  Game version strings are dotted integers compared component by component.
 - The agreement between the `license` field and `LICENSE` is a producer recommendation and not a
   ground for rejection.
 - Documentation file stems no longer contain `_`, which is reserved as the language separator.
