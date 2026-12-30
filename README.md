@@ -3,7 +3,7 @@
 Defines the package format for Firefight mods: one archive holding one mod's game-ready payload under
 `Mod/`, the metadata file `Mod_Information.toml`, and optional documentation under `DOCS/`.
 
-Version 0.1.0. Format version `spec_version = 1`.
+Version 0.1.0. A package declares `spec_version = "0.1.0"`.
 
 A package carries one mod. An archive carrying several mods is a bundle and belongs to a separate
 format outside this document.
@@ -47,12 +47,11 @@ The format is defined; consumers are aligning to it. The Android mod manager is 
 
 The gap list is maintained in `docs/flow.md`.
 
-## Two version numbers
+## Spec version
 
-- `spec_version`, an integer in `Mod_Information.toml`, identifies the format. Adding an optional
-  field keeps it; a new required field or a change of meaning increments it.
-- The document version follows semantic versioning and is recorded in `CHANGELOG.md`. A tag `vX.Y.Z`
-  marks a published document version.
+`spec_version` in `Mod_Information.toml` is the version of this document the package conforms to,
+written as `X.Y.Z`. It equals the document version recorded in `CHANGELOG.md`. A tag `vX.Y.Z` marks
+a published document version.
 
 ## Related repositories
 

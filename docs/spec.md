@@ -68,8 +68,8 @@ and does not reject it.
 | Consumer | Software that reads packages. |
 | Producer | Software or person that writes packages. |
 | Legacy package | A package without a metadata file, as produced before this document. |
-| Format version | The integer `spec_version` declared inside a package. |
-| Document version | The semantic version of this document, recorded in `CHANGELOG.md`. |
+| Spec version | The string `spec_version` declared inside a package: the version of this document the package conforms to. |
+| Document version | The semantic version of this document, recorded in `CHANGELOG.md`; a package declares it as `spec_version`. |
 
 ## 4. Package
 
@@ -168,7 +168,7 @@ root, beside the payload.
 
 | Field | Type | Requirement | Meaning |
 | --- | --- | --- | --- |
-| `spec_version` | integer | REQUIRED | Format version the package conforms to. This document defines version `1`. |
+| `spec_version` | string | REQUIRED | Version of this document the package conforms to, as `X.Y.Z`: the document version in `CHANGELOG.md`. This document is `"0.1.0"`. |
 | `name` | string | REQUIRED | Display name, 1 to 64 Unicode characters. |
 | `version_name` | string | REQUIRED | Mod version as `X.Y.Z`: three decimal integers without leading zeros. |
 | `version_code` | integer | REQUIRED | Non-negative integer that orders releases of one mod; a greater value denotes a newer release. |
@@ -203,8 +203,8 @@ title and URL. A consumer without a link-capable interface MAY ignore the field.
 ### 6.4 Example
 
 ```toml
-# Format version the package conforms to. REQUIRED. This document defines 1.
-spec_version = 1
+# Version of this document the package conforms to. REQUIRED. This document is "0.1.0".
+spec_version = "0.1.0"
 
 # Stable identifier. OPTIONAL. Must match [a-z0-9][a-z0-9._-]{0,63}.
 id = "example-overhaul"
@@ -357,10 +357,10 @@ precedence over a general row.
 | No directory directly contains `mod.txt` | error |
 | Nested `Mod/Mod/` directory | error |
 | More than one directory directly contains `mod.txt` (the archive is a bundle) | error; the bundle format applies instead |
-| Metadata file absent | warning; import as a legacy package with `spec_version` 1 |
+| Metadata file absent | warning; import as a legacy package with `spec_version` `"0.1.0"` |
 | Metadata file is not valid TOML v1.0 or not UTF-8 without a byte order mark | error |
-| `spec_version` absent | warning; treated as `1` |
-| `spec_version` is not a positive integer | error |
+| `spec_version` absent | warning; treated as `"0.1.0"` |
+| `spec_version` is not a string matching `X.Y.Z` as defined in section 6.3 | error |
 | `spec_version` greater than the consumer's supported version | warning; import continues |
 | A REQUIRED field other than `spec_version` is missing or has the wrong type | error |
 | `name` is empty or longer than 64 characters | error |
@@ -385,15 +385,17 @@ refuse a package that exceeds it; such a refusal is not a classification in this
 
 ## 11. Versioning
 
-`spec_version` identifies the format. This document is versioned separately, following semantic
-versioning, and every version is recorded in `CHANGELOG.md`.
+`spec_version` records the version of this document that a package conforms to. It equals the
+document version in `CHANGELOG.md`, so one number serves both roles.
 
-- Adding an OPTIONAL field, or changing wording without changing behaviour, keeps the format version.
-- Adding a REQUIRED field, removing a field, or changing the meaning of a field increments the format
-  version.
-- A consumer declares the highest format version it supports. A package that declares a higher value
+- The document version follows semantic versioning. Adding an OPTIONAL field, or changing wording
+  without changing behaviour, increments the minor or patch component. Adding a REQUIRED field,
+  removing a field, or changing the meaning of a field increments the major component, or the minor
+  component while the major component is zero.
+- A consumer declares the highest document version it supports. Versions are compared by their
+  integer components, major first, then minor, then patch. A package that declares a higher version
   is imported with a warning, as stated in section 10.
-- A package without `spec_version` is treated as version `1`.
+- A package without `spec_version` is treated as version `"0.1.0"`.
 
 Packages written before this document remain importable through the legacy path of section 9 and the
 `mod.txt` name fallback of section 5.
