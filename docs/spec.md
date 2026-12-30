@@ -1,29 +1,33 @@
 # Firefight Modpack Format
 
-Version 0.1.0
+Version 0.2.0
 
 ## 1. Introduction
 
 ### 1.1 Purpose
 
-This document defines a package format for distributing Firefight mods: one archive that carries a
-single mod's game-ready payload, machine-readable metadata, and optional human documentation.
+This document defines a package format for distributing one Firefight mod: an archive that carries a
+single mod's game-ready payload, machine-readable metadata, and optional human documentation. It
+also defines a bundle format for distributing several mods in one archive.
 
 ### 1.2 Scope
 
-The format covers what a mod package contains and how a consumer reads it. It does not define the
-content formats of the game itself; a payload consists of files the game already understands.
+The format covers what a package or a bundle contains and how a consumer reads it. It does not
+define the content formats of the game itself; a payload consists of files the game already
+understands.
 
-A package carries exactly one mod. An archive that carries several mods is a bundle; bundles belong
-to a separate format and are outside this document.
+A package carries exactly one mod. A bundle carries one or more mods in a single archive; section 9
+defines it, and each mod in a bundle is a package or a legacy payload. Bundles nested inside a
+bundle are outside this document (section 13).
 
 The format is versioned independently of any game release. A package declares the game release it
 targets in its metadata, so one format serves every release.
 
 ### 1.3 Audience
 
-Producers write packages: the mod editor, build scripts, and authors who assemble archives by hand.
-Consumers read packages: the in-game mod manager and any tool that inspects or installs mods.
+Producers write packages and bundles: the mod editor, build scripts, and authors who assemble
+archives by hand. Consumers read packages and bundles: the in-game mod manager and any tool that
+inspects or installs mods.
 
 ### 1.4 Language
 
@@ -39,24 +43,26 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 NOT RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in BCP 14 [RFC 2119] [RFC 8174]
 when, and only when, they appear in all capitals, as shown here.
 
-### 2.2 Conforming package
+### 2.2 Conforming package and bundle
 
-A package is conforming when it satisfies every MUST and MUST NOT in sections 4 to 8.
+A package is conforming when it satisfies every MUST and MUST NOT in sections 4 to 8. A bundle is
+conforming when it satisfies every MUST and MUST NOT in section 9 and every package member is a
+conforming package.
 
 ### 2.3 Conforming consumer
 
-A consumer is conforming when it satisfies every MUST and MUST NOT in section 9, and classifies every
-condition listed in section 10 with the result stated there.
+A consumer is conforming when it satisfies every MUST and MUST NOT in section 10, and classifies
+every condition listed in section 11 with the result stated there.
 
-Producers and consumers are independent; a package can be conforming while no conforming consumer
-exists.
+Producers and consumers are independent; a package or bundle can be conforming while no conforming
+consumer exists.
 
 ### 2.4 Producer obligations and consumer verdicts
 
-The requirement column of every table in sections 4 to 8 states what a producer MUST or SHOULD do.
-It is not a validation rule for consumers. A consumer classifies a package only by section 10;
-where section 10 classifies a missing REQUIRED item as a warning, a consumer imports the package
-and does not reject it.
+The requirement column of every table in sections 4 to 9 states what a producer MUST or SHOULD do.
+It is not a validation rule for consumers. A consumer classifies a package or a bundle only by
+section 11; where section 11 classifies a missing REQUIRED item as a warning, a consumer imports
+the package or the member and does not reject it.
 
 ## 3. Terminology
 
@@ -65,9 +71,11 @@ and does not reject it.
 | Package | One archive that carries one mod. |
 | Payload | The file tree a consumer installs. |
 | Payload root | The directory inside the archive that contains the payload. |
-| Bundle | An archive that carries more than one mod. A bundle is not a package; it belongs to a separate format outside this document. |
-| Consumer | Software that reads packages. |
-| Producer | Software or person that writes packages. |
+| Package root | The directory that holds one package: its `Mod/`, metadata file and optional documentation. It is the archive root in a package and a member directory in a bundle. |
+| Bundle | An archive that carries one or more mods. Section 9 defines it. A bundle is not a package. |
+| Member directory | A directory at the root of a bundle that holds one mod, as a package member or a legacy member (section 9.2). |
+| Consumer | Software that reads packages and bundles. |
+| Producer | Software or person that writes packages and bundles. |
 | Legacy package | A package without a metadata file, as produced before this document. |
 | Spec version | The string `spec_version` declared inside a package: the version of this document the package conforms to. |
 | Document version | The semantic version of this document, recorded in `CHANGELOG.md`; a package declares it as `spec_version`. |
@@ -135,9 +143,9 @@ top-level entry outside this table and MUST NOT treat its presence as an error.
 
 ## 5. Payload
 
-The payload root is the entry `Mod/` at the archive root. A consumer installs the payload so that
+The payload root is the entry `Mod/` at the package root. A consumer installs the payload so that
 its content becomes the content of the game's mod directory. In a legacy package the payload root
-is the shallowest directory that directly contains `mod.txt` (section 9).
+is the shallowest directory that directly contains `mod.txt` (section 10).
 
 - `Mod/mod.txt` MUST exist and MUST be a regular file.
 - `Mod/mod.txt` keeps the format the game reads. This document does not redefine it. A consumer MAY
@@ -146,8 +154,7 @@ is the shallowest directory that directly contains `mod.txt` (section 9).
 - `Mod/Data/`, `Mod/Images/` and `Mod/Sounds/` MAY be present in any combination.
 - Paths inside the payload are relative to the payload root.
 - The payload MUST NOT contain a nested `Mod/` directory.
-- An archive contains at most one directory that directly contains `mod.txt`. More than one makes
-  the archive a bundle (section 1.2).
+- A package, and a package member of a bundle, contains at most one directory that directly contains `mod.txt`. More than one makes the archive a bundle (section 9).
 
 A payload carries files in the game's own formats. Working files of a producer, for example
 configuration sources that are compiled into a payload, do not belong in the payload.
@@ -171,7 +178,7 @@ In this section `X.Y.Z` denotes three non-negative decimal integers without lead
 
 | Field | Type | Requirement | Meaning |
 | --- | --- | --- | --- |
-| `spec_version` | string | REQUIRED | Version of this document the package conforms to, as `X.Y.Z`: the document version in `CHANGELOG.md`. This document is `"0.1.0"`. |
+| `spec_version` | string | REQUIRED | Version of this document the package conforms to, as `X.Y.Z`: the document version in `CHANGELOG.md`. This document is `"0.2.0"`. |
 | `name` | string | REQUIRED | Display name, 1 to 64 Unicode characters. |
 | `version_name` | string | REQUIRED | Mod version as `X.Y.Z`: three decimal integers without leading zeros. |
 | `version_code` | integer | REQUIRED | Non-negative integer that orders releases of one mod; a greater value denotes a newer release. |
@@ -186,8 +193,8 @@ In this section `X.Y.Z` denotes three non-negative decimal integers without lead
 A consumer MUST ignore fields it does not define. A consumer MUST NOT reject a package because an
 OPTIONAL field is absent.
 
-When `id` is absent, or is present and ignored under section 10, a consumer identifies the mod by the
-pair of its `name` and the archive file name.
+When `id` is absent, or is present and ignored under section 11, a consumer identifies the mod by
+the pair of its `name` and the archive file name.
 
 `game_version` is a table with the following keys. Each value is a game version string: one or more
 non-negative decimal integers without leading zeros separated by dots, for example `"13.2.0"` or
@@ -223,8 +230,8 @@ title and URL. A consumer without a link-capable interface MAY ignore the field.
 ### 6.4 Example
 
 ```toml
-# Version of this document the package conforms to. REQUIRED. This document is "0.1.0".
-spec_version = "0.1.0"
+# Version of this document the package conforms to. REQUIRED. This document is "0.2.0".
+spec_version = "0.2.0"
 
 # Stable identifier. OPTIONAL. Must match [a-z0-9][a-z0-9._-]{0,63}.
 id = "example-overhaul"
@@ -334,29 +341,136 @@ only place where information a consumer needs is recorded; metadata belongs in t
 present, its SPDX identifier SHOULD agree with the text in `LICENSE`. A consumer cannot verify that
 agreement and MUST NOT reject a package because of it.
 
-## 9. Import procedure
+## 9. Bundles
+
+### 9.1 Archive and layout
+
+A bundle is a ZIP archive that carries one or more mods.
+
+- Producers SHOULD name the file with the `.ffmods` extension.
+- Consumers MUST accept both `.ffmods` and `.zip` regardless of the extension present.
+- The archive rules of sections 4.1 and 4.2 apply to a bundle unchanged.
+
+The archive root of a bundle holds:
+
+| Path | Requirement | Role |
+| --- | --- | --- |
+| `<member>/` | REQUIRED, one or more | Member directory holding one mod; see section 9.2. |
+| `README.md` | OPTIONAL | Readme for the bundle as a whole; see section 9.4. |
+| `LICENSE` | OPTIONAL | Licence text for the bundle as a whole; see section 9.4. |
+
+The archive root of a bundle MUST NOT contain `Mod/` or a metadata file; an archive whose root
+holds either is a package and is read as one (section 10). A producer MUST NOT place any other entry
+at the bundle root that could be taken for a member directory. A consumer MUST ignore top-level
+entries that are neither member directories nor the two optional files, and MUST NOT treat their
+presence as an error.
+
+Producers SHOULD name each member directory with a single path segment matching
+`[a-z0-9][a-z0-9._-]{0,63}`. A consumer MUST NOT depend on the directory name to locate a member;
+it locates members by their content (section 9.2).
+
+### 9.2 Member directories
+
+Each member directory at the bundle root holds one mod. For a package member, the member directory
+acts as the package root: `Mod/`, the metadata file, `README.md`, `LICENSE` and `DOCS/` are resolved
+relative to it, and sections 4 to 8 apply with the member directory in place of the archive root.
+
+A member directory is one of two kinds:
+
+| Kind | How it is recognised | How it is read |
+| --- | --- | --- |
+| Package member | It contains `Mod/`, a metadata file `Mod_Information.toml` or `ModInformation.toml`, or both. | As a package under sections 4 to 8, with the member directory as the package root. |
+| Legacy member | It contains no `Mod/` and no metadata file, and it directly contains `mod.txt`. | As a legacy package: its payload root is the member directory itself and its metadata is absent. |
+
+A directory that is neither kind is not a member directory; a consumer MUST ignore it. A member
+directory that holds `Mod/` and also directly contains `mod.txt` is a package member with two
+payload trees, which section 11 rejects.
+
+Members of both kinds MAY be mixed in one bundle. Within one bundle, the `id` of each package member
+SHOULD be unique. When two members yield the same accepted `id`, a consumer imports every such
+member as its own library entry and records a warning (section 11).
+
+A bundle carries no metadata file of its own. Each package member declares the document version it
+conforms to in its `spec_version` field; a legacy member is treated as version `"0.1.0"`.
+
+### 9.3 Example
+
+```
+<name>.ffmods
+├── example-overhaul/
+│   ├── Mod/
+│   │   ├── Data/
+│   │   └── mod.txt
+│   ├── Mod_Information.toml
+│   ├── README.md
+│   ├── LICENSE
+│   └── DOCS/
+│       └── About.md
+├── example-vehicles/
+│   ├── Mod/
+│   │   └── mod.txt
+│   ├── Mod_Information.toml
+│   └── README.md
+├── legacy-mod/
+│   ├── mod.txt
+│   ├── Data/
+│   └── Images/
+├── README.md
+└── LICENSE
+```
+
+### 9.4 Bundle import procedure
+
+A consumer that implements bundles performs these steps in order:
+
+1. Open the archive and apply step 1 of section 10. An archive-level error rejects the whole bundle.
+2. Classify the archive under step 2 of section 10. When it is a bundle, every top-level directory
+   that satisfies section 9.2 is a member directory.
+3. Order the member directories by name in ascending code point order and handle each one:
+   - for a package member, perform steps 3 to 7 of section 10 with the member directory as the
+     package root and the archive file name as the name used for identity;
+   - for a legacy member, import the payload under the legacy path of section 10 with the member
+     directory as the payload root and as the source of the name fallback.
+
+   An error in one member rejects that member only; the consumer reports the rejected member and
+   continues with the others.
+4. Record every warning against the member it concerns, and report the rejected and warned members
+   together.
+
+A consumer that does not implement bundles rejects an archive that step 2 of section 10 classifies
+as a bundle, and reports that the bundle format is not supported. A consumer MUST NOT import a
+bundle as a single mod.
+
+Bundle-level `README.md` and `LICENSE` are written for a person who unpacks the archive; a consumer
+MAY keep them with the bundle and MUST NOT copy them into the game's mod directory.
+
+## 10. Import procedure
 
 A conforming consumer performs these steps in order.
 
 1. Open the archive. Reject it when it is not a readable ZIP, when an entry is encrypted or uses a
    compression method other than store or deflate, or when an entry name violates section 4.2.
-2. Determine the payload root:
-   - the top-level entry `Mod/` when the archive has one;
-   - otherwise the shallowest directory that directly contains `mod.txt`.
-
-   Reject the package when no directory directly contains `mod.txt`, and when top-level `Mod/`
-   exists but `Mod/mod.txt` is absent or is not a regular file.
-
-   When the archive contains more than one directory that directly contains `mod.txt`, it is a
-   bundle, not a package: reject it under this document. A consumer that also implements the bundle
-   format handles such an archive there.
+2. Classify the archive and determine the payload root:
+   - A package: the archive root holds `Mod/` or a metadata file (`Mod_Information.toml` or
+     `ModInformation.toml`). The payload root is the top-level entry `Mod/` when present; otherwise
+     the shallowest directory that directly contains `mod.txt`. Reject the package when no directory
+     directly contains `mod.txt`, and when top-level `Mod/` exists but `Mod/mod.txt` is absent or is
+     not a regular file. A package whose root holds `Mod/` and which also has another directory that
+     directly contains `mod.txt` is rejected.
+   - A bundle: the archive root holds no `Mod/` and no metadata file, and holds at least one
+     directory that contains `Mod/`, contains a metadata file, or directly contains `mod.txt` (a
+     member directory). When the archive holds exactly one such directory and that directory
+     directly contains `mod.txt` without holding `Mod/` or a metadata file, the archive is instead a
+     legacy package whose payload root is that directory. A bundle is handled by section 9.4.
+   - Otherwise, when exactly one directory directly contains `mod.txt`, the archive is a legacy
+     package whose payload root is that directory. Otherwise reject the archive.
 
    Entries that are metadata of the archiving system rather than payload do not count when locating
    the payload: the directory `__MACOSX/`, files whose name starts with `._`, and the names
    `.DS_Store`, `Thumbs.db` and `desktop.ini`.
 3. Read `Mod_Information.toml`, or `ModInformation.toml` as described in section 6.2. When neither
    exists, the package is a legacy package.
-4. Validate the metadata as described in section 10. Reject the package on an error; import it and
+4. Validate the metadata as described in section 11. Reject the package on an error; import it and
    record the condition on a warning.
 5. Copy the payload only. A consumer MUST NOT copy `Mod_Information.toml`, `ModInformation.toml`,
    `README.md`, `LICENSE` or `DOCS/` into the game's mod directory.
@@ -371,7 +485,7 @@ A conforming consumer performs these steps in order.
 A consumer MUST NOT modify the payload during import. A consumer that can disable an installed mod
 MUST keep the payload unchanged and represent the disabled state outside it.
 
-## 10. Validation
+## 11. Validation
 
 A consumer classifies every condition in this table. A row for a specific condition takes
 precedence over a general row.
@@ -381,10 +495,15 @@ precedence over a general row.
 | Archive is not a readable ZIP | error |
 | An entry is encrypted or uses a compression method other than store or deflate | error |
 | An entry name violates section 4.2, an entry is a symbolic link, or two entries normalise to the same path | error |
-| Top-level `Mod/` exists but `Mod/mod.txt` is absent or is not a regular file | error |
+| The archive classifies as neither a package nor a bundle under section 10, step 2 | error |
+| A package root holds `Mod/` and a directory other than `Mod/` directly contains `mod.txt` | error |
+| `Mod/` exists at a package root but `Mod/mod.txt` is absent or is not a regular file | error |
 | No directory directly contains `mod.txt` | error |
 | Nested `Mod/Mod/` directory | error |
-| More than one directory directly contains `mod.txt` (the archive is a bundle) | error; the bundle format applies instead |
+| Archive is a bundle and the consumer does not implement section 9 | error; report that the bundle format is not supported |
+| A top-level directory in a bundle is neither a package member nor a legacy member | ignored |
+| Two bundle members yield the same accepted `id` | warning; import each member as a separate library entry |
+| A condition in this table applies to a member directory of a bundle | error rejects that member only; a warning is recorded against that member; the other members are imported |
 | Metadata file absent | warning; import as a legacy package with `spec_version` `"0.1.0"` |
 | Metadata file is not valid TOML v1.0 or not UTF-8 without a byte order mark | error |
 | `spec_version` absent | warning; treated as `"0.1.0"` |
@@ -408,12 +527,13 @@ precedence over a general row.
 | `docs[].file` is not a string, is absolute, uses a separator other than `/`, or contains a `..` segment | error |
 | `docs[].file` names an entry that is absent | warning; the entry is ignored |
 
-An error rejects the package. A warning imports it and records the condition for display.
+An error rejects the package, or the bundle member it concerns. A warning imports it and records
+the condition for display.
 
 A consumer MAY impose an upper bound on the number of entries or the total uncompressed size and
-refuse a package that exceeds it; such a refusal is not a classification in this table.
+refuse a package or bundle that exceeds it; such a refusal is not a classification in this table.
 
-## 11. Versioning
+## 12. Versioning
 
 `spec_version` records the version of this document that a package conforms to. It equals the
 document version in `CHANGELOG.md`, so one number serves both roles.
@@ -424,17 +544,22 @@ document version in `CHANGELOG.md`, so one number serves both roles.
   component while the major component is zero.
 - A consumer declares the highest document version it supports. Versions are compared by their
   integer components, major first, then minor, then patch. A package that declares a higher version
-  is imported with a warning, as stated in section 10.
+  is imported with a warning, as stated in section 11.
 - A package without `spec_version` is treated as version `"0.1.0"`.
 
-Packages written before this document remain importable through the legacy path of section 9 and the
-`mod.txt` name fallback of section 5.
+Version 0.2.0 adds bundles in section 9 and leaves sections 4 to 8 unchanged; a package written to
+0.1.0 remains conforming. A bundle requires a consumer that implements section 9; a consumer that
+does not rejects it as stated in section 11.
 
-## 12. Out of scope
+Packages written before this document remain importable through the legacy path of section 10 and
+the `mod.txt` name fallback of section 5.
+
+## 13. Out of scope
 
 This document does not define:
 
-- bundles of several mods in one archive (section 1.2), which belong to a separate format;
+- nested bundles, where a member of a bundle is itself a bundle, and dependency resolution between
+  mods;
 - the internal format of `mod.txt`, which belongs to the game;
 - map data, including `CustomMapCodeNames.txt`;
 - producer project directories and their working files;

@@ -23,12 +23,12 @@ flowchart TD
     end
 
     subgraph pending["Pending"]
-        P1["Manager: installZip discards archive-root metadata, so section 9 step 6 of the specification is not implemented"]
+        P1["Manager: installZip discards archive-root metadata, so section 10 step 6 of the specification is not implemented"]
         P2["Editor: the pack step writes no metadata file into the archive; it must render Mod_Information.toml at the archive root per section 6, and the archive extension is .zip where section 4.1 prefers .ffmod"]
         P3["Manager: no Markdown renderer, so pages under DOCS cannot be displayed inside the manager"]
-        P4["Manager: multi-mod import handles every directory holding mod.txt as a mod; under section 10 such an archive is a bundle and belongs to the separate bundle format"]
-        P5["No package validator exists, so the table in section 10 is not enforced by tooling"]
-        P6["No sample package is kept in this repository"]
+        P4["Manager: multi-mod import treats every directory holding mod.txt as a mod; it must read bundle members as section 9 defines, including package members that carry Mod_Information.toml"]
+        P5["No validator exists, so the table in section 11 is not enforced by tooling"]
+        P6["No sample package or bundle is kept in this repository"]
     end
 
     SPEC --> CHANGELOG
@@ -54,9 +54,9 @@ merge commit with the matching `CHANGELOG.md` entry.
 
 | Item | Scope | Reference |
 | --- | --- | --- |
-| Retain archive-root metadata on import | Mod manager | `docs/spec.md` section 9, step 6 |
+| Retain archive-root metadata on import | Mod manager | `docs/spec.md` section 10, step 6 |
 | Render `Mod_Information.toml` at the archive root when packing | Mod editor | `docs/spec.md` section 6 |
 | Render pages under `DOCS` | Mod manager | `docs/spec.md` section 7 |
-| Leave archives with several payload trees to the bundle format | Mod manager | `docs/spec.md` section 10 |
-| Validate packages against the table | Tooling | `docs/spec.md` section 10 |
-| Ship a sample package | Both consumers | `docs/spec.md` section 4.4 |
+| Read bundle members as packages and retain their metadata | Mod manager | `docs/spec.md` section 9 |
+| Validate packages and bundles against the table | Tooling | `docs/spec.md` section 11 |
+| Ship a sample package and a sample bundle | Both consumers | `docs/spec.md` sections 4.4 and 9.3 |
