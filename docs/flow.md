@@ -23,12 +23,11 @@ flowchart TD
     end
 
     subgraph pending["Pending"]
-        P1["Manager: installZip discards archive-root metadata, so section 10 step 6 of the specification is not implemented"]
-        P2["Editor: the pack step writes no metadata file into the archive; it must render Mod_Information.toml at the archive root per section 6, and the archive extension is .zip where section 4.1 prefers .ffmod"]
-        P3["Manager: no Markdown renderer, so pages under DOCS cannot be displayed inside the manager"]
-        P4["Manager: multi-mod import treats every directory holding mod.txt as a mod; it must read bundle members as section 9 defines, including package members that carry Mod_Information.toml"]
-        P5["No validator exists, so the table in section 11 is not enforced by tooling"]
-        P6["No sample package or bundle is kept in this repository"]
+        P1["Editor: the pack step writes no metadata file into the archive; it must render Mod_Information.toml at the archive root per section 6, and the archive extension is .zip where section 4.1 prefers .ffmod"]
+        P2["Manager: no Markdown renderer, so pages under DOCS cannot be displayed inside the manager"]
+        P3["Manager: reads single packages only; it rejects bundles with the unsupported-bundle report instead of reading members as section 9 defines"]
+        P4["No validator exists, so the table in section 11 is not enforced by tooling"]
+        P5["No sample package or bundle is kept in this repository"]
     end
 
     SPEC --> CHANGELOG
@@ -38,8 +37,7 @@ flowchart TD
     SPEC --> P2
     SPEC --> P3
     SPEC --> P4
-    SPEC --> P5
-    CHANGELOG --> P6
+    CHANGELOG --> P5
 ```
 
 ## Build artifacts
@@ -54,7 +52,6 @@ merge commit with the matching `CHANGELOG.md` entry.
 
 | Item | Scope | Reference |
 | --- | --- | --- |
-| Retain archive-root metadata on import | Mod manager | `docs/spec.md` section 10, step 6 |
 | Render `Mod_Information.toml` at the archive root when packing | Mod editor | `docs/spec.md` section 6 |
 | Render pages under `DOCS` | Mod manager | `docs/spec.md` section 7 |
 | Read bundle members as packages and retain their metadata | Mod manager | `docs/spec.md` section 9 |

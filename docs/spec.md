@@ -359,15 +359,18 @@ The archive root of a bundle holds:
 | `README.md` | OPTIONAL | Readme for the bundle as a whole; see section 9.4. |
 | `LICENSE` | OPTIONAL | Licence text for the bundle as a whole; see section 9.4. |
 
-The archive root of a bundle MUST NOT contain `Mod/` or a metadata file; an archive whose root
-holds either is a package and is read as one (section 10). A producer MUST NOT place any other entry
-at the bundle root that could be taken for a member directory. A consumer MUST ignore top-level
-entries that are neither member directories nor the two optional files, and MUST NOT treat their
-presence as an error.
+The archive root of a bundle MUST NOT contain `Mod/` or a metadata file `Mod_Information.toml` or
+`ModInformation.toml`; an archive whose root holds either is a package and is read as one
+(section 10). A producer MUST NOT place any other entry at the bundle root that could be taken for
+a member directory. A consumer MUST ignore top-level entries that are neither member directories
+nor the two optional files, MUST NOT treat their presence as an error, and MAY record a warning for
+such an entry. The archiving-system metadata entries excluded in section 10, step 2 are ignored
+silently and do not count as members.
 
-Producers SHOULD name each member directory with a single path segment matching
-`[a-z0-9][a-z0-9._-]{0,63}`. A consumer MUST NOT depend on the directory name to locate a member;
-it locates members by their content (section 9.2).
+Producers SHOULD name each member directory with a single ASCII path segment matching
+`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`. A consumer MUST treat the member directory name as an opaque
+string, MUST NOT normalise it, and MUST NOT depend on it to locate a member; it locates members by
+their content (section 9.2).
 
 ### 9.2 Member directories
 
@@ -379,16 +382,21 @@ A member directory is one of two kinds:
 
 | Kind | How it is recognised | How it is read |
 | --- | --- | --- |
-| Package member | It contains `Mod/`, a metadata file `Mod_Information.toml` or `ModInformation.toml`, or both. | As a package under sections 4 to 8, with the member directory as the package root. |
-| Legacy member | It contains no `Mod/` and no metadata file, and it directly contains `mod.txt`. | As a legacy package: its payload root is the member directory itself and its metadata is absent. |
+| Package member | It directly contains `Mod/`, directly contains a metadata file `Mod_Information.toml` or `ModInformation.toml`, or both. | As a package under sections 4 to 8, with the member directory as the package root. |
+| Legacy member | It directly contains neither `Mod/` nor a metadata file, and it directly contains `mod.txt`. | As a legacy package: its payload root is the member directory itself and its metadata is absent. |
 
 A directory that is neither kind is not a member directory; a consumer MUST ignore it. A member
-directory that holds `Mod/` and also directly contains `mod.txt` is a package member with two
-payload trees, which section 11 rejects.
+directory that directly contains `Mod/` and also directly contains `mod.txt` is a package member
+with two payload trees, which section 11 rejects.
 
 Members of both kinds MAY be mixed in one bundle. Within one bundle, the `id` of each package member
-SHOULD be unique. When two members yield the same accepted `id`, a consumer imports every such
-member as its own library entry and records a warning (section 11).
+SHOULD be unique. A consumer identifies a member by its member directory name together with the
+identity the member yields under section 6.3: the accepted `id` when present, otherwise the pair of
+`name` and the archive file name. Two members that yield the same accepted `id` MUST NOT be merged
+and MUST NOT overwrite each other; each is imported as its own library entry and the consumer
+records a warning (section 11). A consumer chooses how it encodes the member directory name into a
+library key, but two members of one bundle MUST receive different keys; the member directory name
+MAY be left out of the key when the bundle has exactly one member.
 
 A bundle carries no metadata file of its own. Each package member declares the document version it
 conforms to in its `spec_version` field; a legacy member is treated as version `"0.1.0"`.
@@ -434,8 +442,14 @@ A consumer that implements bundles performs these steps in order:
 
    An error in one member rejects that member only; the consumer reports the rejected member and
    continues with the others.
-4. Record every warning against the member it concerns, and report the rejected and warned members
-   together.
+4. Record every warning against the member it concerns. For every rejected member and every member
+   with a warning, report the member directory name, the condition and the location of the fault
+   (for example `links[0].url`), using the condition names of section 11 where they apply.
+
+Partial success is permitted. Atomicity applies to each member: a member is either imported
+completely or leaves nothing behind in the library; members imported before a rejected member are
+not rolled back. Only an archive-level error rejects the whole bundle, and then no member is
+imported.
 
 A consumer that does not implement bundles rejects an archive that step 2 of section 10 classifies
 as a bundle, and reports that the bundle format is not supported. A consumer MUST NOT import a
@@ -450,40 +464,47 @@ A conforming consumer performs these steps in order.
 
 1. Open the archive. Reject it when it is not a readable ZIP, when an entry is encrypted or uses a
    compression method other than store or deflate, or when an entry name violates section 4.2.
-2. Classify the archive and determine the payload root:
-   - A package: the archive root holds `Mod/` or a metadata file (`Mod_Information.toml` or
-     `ModInformation.toml`). The payload root is the top-level entry `Mod/` when present; otherwise
-     the shallowest directory that directly contains `mod.txt`. Reject the package when no directory
-     directly contains `mod.txt`, and when top-level `Mod/` exists but `Mod/mod.txt` is absent or is
-     not a regular file. A package whose root holds `Mod/` and which also has another directory that
-     directly contains `mod.txt` is rejected.
-   - A bundle: the archive root holds no `Mod/` and no metadata file, and holds at least one
-     directory that contains `Mod/`, contains a metadata file, or directly contains `mod.txt` (a
-     member directory). When the archive holds exactly one such directory and that directory
-     directly contains `mod.txt` without holding `Mod/` or a metadata file, the archive is instead a
-     legacy package whose payload root is that directory. A bundle is handled by section 9.4.
-   - Otherwise, when exactly one directory directly contains `mod.txt`, the archive is a legacy
-     package whose payload root is that directory. Otherwise reject the archive.
-
-   Entries that are metadata of the archiving system rather than payload do not count when locating
-   the payload: the directory `__MACOSX/`, files whose name starts with `._`, and the names
-   `.DS_Store`, `Thumbs.db` and `desktop.ini`.
+2. Classify the archive and determine the payload root. Archiving-system metadata entries are set
+   aside first and take no part in classification or member detection: the directory `__MACOSX/`,
+   files whose name starts with `._`, and the names `.DS_Store`, `Thumbs.db` and `desktop.ini`.
+   With those set aside, apply these rules in order:
+   - If the archive root directly contains `Mod/`, or directly contains a metadata file
+     (`Mod_Information.toml` or `ModInformation.toml`), the archive is a package. Its payload root
+     is `Mod/` when present; otherwise the shallowest directory that directly contains `mod.txt`.
+     Reject the package when no directory directly contains `mod.txt`, and when `Mod/` exists at
+     the archive root but `Mod/mod.txt` is absent or is not a regular file. A package whose root
+     holds `Mod/` and which also has a directory other than `Mod/` directly containing `mod.txt` is
+     rejected.
+   - Otherwise, if the archive root directly contains `mod.txt`, the archive is a legacy package
+     whose payload root is the archive root.
+   - Otherwise, if the archive root directly contains one or more member directories (a directory
+     that directly contains `Mod/`, directly contains a metadata file, or directly contains
+     `mod.txt`), the archive is a bundle and is handled by section 9.4. A bundle with a single
+     member is still a bundle.
+   - Otherwise, if exactly one directory at any depth directly contains `mod.txt`, the archive is a
+     legacy package whose payload root is that directory.
+   - Otherwise, reject the archive.
 3. Read `Mod_Information.toml`, or `ModInformation.toml` as described in section 6.2. When neither
    exists, the package is a legacy package.
 4. Validate the metadata as described in section 11. Reject the package on an error; import it and
    record the condition on a warning.
 5. Copy the payload only. A consumer MUST NOT copy `Mod_Information.toml`, `ModInformation.toml`,
    `README.md`, `LICENSE` or `DOCS/` into the game's mod directory.
-6. Retain the metadata and the documentation in the consumer's own library, keyed by `id` when it is
-   accepted and otherwise by the pair of `name` and the archive file name, in whatever form the
-   consumer chooses. Silently discarding them is not permitted; a consumer that cannot store them
-   MUST report that.
+6. Retain the metadata and the documentation in the consumer's own library. For a package the key
+   is the accepted `id`, or otherwise the pair of `name` and the archive file name; for a bundle
+   member the key MUST also distinguish that member from the other members of the same bundle as
+   section 9.2 requires. How the key is encoded and stored is the consumer's choice. Silently
+   discarding metadata or documentation is not permitted; a consumer that cannot store them MUST
+   report that.
 7. Record the installed `version_code` and `version_name` so that a later package can be compared
    against them: a later package is newer when its `version_code` is greater, or when both values
-   are equal and its `version_name` is greater under the comparison in section 6.3.
+   are equal and its `version_name` is greater under the comparison in section 6.3. For a bundle
+   member this comparison applies only to later packages with the same member directory name.
 
-A consumer MUST NOT modify the payload during import. A consumer that can disable an installed mod
-MUST keep the payload unchanged and represent the disabled state outside it.
+A consumer MUST NOT modify the payload during import. A consumer MUST NOT place its own files
+(sidecars, indexes or other library metadata) into the payload directory; they belong outside it.
+A consumer that can disable an installed mod MUST keep the payload unchanged and represent the
+disabled state outside it.
 
 ## 11. Validation
 
@@ -495,14 +516,15 @@ precedence over a general row.
 | Archive is not a readable ZIP | error |
 | An entry is encrypted or uses a compression method other than store or deflate | error |
 | An entry name violates section 4.2, an entry is a symbolic link, or two entries normalise to the same path | error |
-| The archive classifies as neither a package nor a bundle under section 10, step 2 | error |
+| The archive classifies neither as a package nor as a bundle under section 10, step 2 | error |
 | A package root holds `Mod/` and a directory other than `Mod/` directly contains `mod.txt` | error |
 | `Mod/` exists at a package root but `Mod/mod.txt` is absent or is not a regular file | error |
 | No directory directly contains `mod.txt` | error |
-| Nested `Mod/Mod/` directory | error |
+| A `Mod/` directory nested inside a payload (`Mod/Mod/`) | error |
 | Archive is a bundle and the consumer does not implement section 9 | error; report that the bundle format is not supported |
-| A top-level directory in a bundle is neither a package member nor a legacy member | ignored |
-| Two bundle members yield the same accepted `id` | warning; import each member as a separate library entry |
+| An archiving-system metadata entry listed in section 10, step 2 | ignored silently before classification; not counted as a member and not reported |
+| A top-level entry in a bundle that is neither a member directory nor `README.md` or `LICENSE` | ignored; a consumer MAY record a warning |
+| Two bundle members yield the same accepted `id` | warning (`dup_id`); import each member as a separate library entry, never merge or overwrite them |
 | A condition in this table applies to a member directory of a bundle | error rejects that member only; a warning is recorded against that member; the other members are imported |
 | Metadata file absent | warning; import as a legacy package with `spec_version` `"0.1.0"` |
 | Metadata file is not valid TOML v1.0 or not UTF-8 without a byte order mark | error |
@@ -528,10 +550,20 @@ precedence over a general row.
 | `docs[].file` names an entry that is absent | warning; the entry is ignored |
 
 An error rejects the package, or the bundle member it concerns. A warning imports it and records
-the condition for display.
+the condition for display. A bundle import report names every rejected and warned member by its
+member directory name together with the condition and the location of the fault. The following
+condition names are reserved for such reports: `dup_id` for a warning about a duplicate accepted
+`id`, `toomany` for an exceeded entry or member count limit and `toobig` for an exceeded size
+limit.
 
-A consumer MAY impose an upper bound on the number of entries or the total uncompressed size and
-refuse a package or bundle that exceeds it; such a refusal is not a classification in this table.
+A consumer MAY impose an upper bound on the number of entries, on the number of bundle members or
+on sizes and refuse a package or bundle that exceeds it; such a refusal is not a classification in
+this table and is reported under `toomany` or `toobig`. A consumer that applies limits SHOULD NOT
+choose values below these reference defaults: 32 members in a bundle, 4096 entries in the archive,
+256 MiB uncompressed for one entry, 512 MiB uncompressed in total or 100 times the archive file
+size, whichever is reached first, and 512 KiB for the metadata file. A consumer SHOULD check the
+uncompressed size declared in the central directory against its limits before decompressing an
+entry.
 
 ## 12. Versioning
 

@@ -62,10 +62,14 @@ Chinese), `docs/spec.zh-TW.md` (Traditional Chinese, Taiwan usage) and `docs/spe
 
 The format is defined; consumers are aligning to it. The Android mod manager is the first consumer.
 
-- The mod manager imports packages through the legacy path and discards archive-root metadata.
-- The mod manager scans a multi-mod archive for payload directories; it does not yet read bundle
-  members as packages under section 9.
-- The mod editor's pack step writes no metadata file into the archive; the project's
+- The mod manager 0.1.4 reads single packages per section 10, retains their metadata and
+  documentation, and rejects bundles with the unsupported-bundle report.
+- The mod manager picks bundles with its own file picker under any extension. Opening a `.ffmods`
+  file from another app works only where that app passes the file name; when sharing, the manager
+  is listed for ZIP archives only, so name the archive `.zip` when sharing it from a file manager.
+- Neither the mod manager nor the mod editor generates bundles; the editor packs single packages
+  only.
+- The mod editor packs `.zip` archives without a metadata file at the archive root; its project
   `ModInformation.toml` uses the editor's own layout and is not the package metadata file.
 
 The gap list is maintained in `docs/flow.md`.
