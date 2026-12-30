@@ -29,8 +29,12 @@
   normalised paths are rejected.
 - Names fixed by the specification are written in the stated case by producers and matched ASCII
   case-insensitively by consumers.
-- `id` must start with a lower case letter or digit; `update_code` is non-negative and a greater
-  value means a newer release; `name` and `description` lengths count Unicode characters.
+- `id` must start with a lower case letter or digit; `name` and `description` lengths count Unicode
+  characters.
+- `update_code` is merged into `version_code`, which orders releases; releases with the same
+  `version_code` are ordered by `version_name` compared component by component.
+- `homepage` is replaced by `links`, an optional array of user-facing links with a required `https`
+  URL and an optional title.
 - The agreement between the `license` field and `LICENSE` is a producer recommendation and not a
   ground for rejection.
 - Documentation file stems no longer contain `_`, which is reserved as the language separator.

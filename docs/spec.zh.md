@@ -141,19 +141,29 @@
 | `spec_version` | 整数 | 必需 | 该包遵循的格式版本。本文定义版本 `1`。 |
 | `name` | 字符串 | 必需 | 展示名，1 至 64 个 Unicode 字符。 |
 | `version_name` | 字符串 | 必需 | 模组版本，形如 `X.Y.Z`：三个十进制整数，无前导零。 |
-| `version_code` | 整数 | 必需 | 非负整数，用于排列同一模组的各次发布。 |
+| `version_code` | 整数 | 必需 | 非负整数，用于排列同一模组的各次发布；数值越大表示发布越新。 |
 | `game_version` | 字符串 | 必需 | 载荷针对的游戏版本，非空，例如 `"13.2.0"`。 |
 | `authors` | 字符串数组 | 必需 | 一位或多位非空的作者名。 |
 | `id` | 字符串 | 可选 | 稳定标识，匹配 `[a-z0-9][a-z0-9._-]{0,63}`。 |
-| `update_code` | 整数 | 可选 | 由制作者定义的非负整数，用于表示更新；数值越大表示发布越新。缺省为 `0`。 |
 | `license` | 字符串 | 可选 | SPDX 许可证表达式，例如 `"MIT"`。 |
 | `description` | 字符串 | 可选 | 单行纯文本，不超过 200 个 Unicode 字符。 |
-| `homepage` | 字符串 | 可选 | 绝对 `https` URL。 |
+| `links` | 表数组 | 可选 | 读取方向用户展示的链接；见下文。 |
 | `docs` | 表数组 | 可选 | 文档页索引，见第 7.3 节。 |
 
 读取方必须忽略自己不认识的字段。读取方不得因某个可选字段缺失而拒绝该包。
 
 `id` 缺失，或因第 10 节的判定被忽略时，读取方以该模组的 `name` 与归档文件名这一对来标识它。
+
+同一模组的各次发布先按 `version_code` 排列。两个包的 `version_code` 相同时，按整数逐段比较 `version_name`；较大者为较新的发布。
+
+`links` 的每个条目接受：
+
+| 字段 | 类型 | 要求 | 含义 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必需 | 绝对 `https` URL。 |
+| `title` | 字符串 | 可选 | 展示标题；缺省时直接显示该 URL 文本。 |
+
+读取方向用户展示包信息时，应以标题加 URL 的形式呈现每个被接受的链接。没有链接界面的读取方可忽略该字段。
 
 ### 6.4 示例
 
@@ -170,11 +180,8 @@ name = "Example Overhaul"
 # 模组版本。必需。X.Y.Z，三个无前导零的十进制整数。
 version_name = "1.0.0"
 
-# 同一模组各次发布的排序。必需。非负整数。
+# 同一模组各次发布的排序。必需。非负整数；数值越大发布越新。
 version_code = 1
-
-# 更新标记。可选。非负整数；数值越大发布越新。缺省为 0。
-update_code = 0
 
 # 载荷针对的游戏版本。必需。非空。
 game_version = "13.2.0"
@@ -188,8 +195,15 @@ license = "MIT"
 # 描述。可选。单行纯文本，最多 200 个字符。
 description = "Replaces unit equipment tables."
 
-# 主页。可选。绝对 https URL。
-homepage = "https://example.invalid/overhaul"
+# 面向用户的展示链接。可选。每个条目：url（必需，绝对 https URL），
+# title（可选，缺省时显示 URL 本身）。
+[[links]]
+url = "https://example.invalid/overhaul"
+title = "Mod page"
+
+[[links]]
+url = "https://example.invalid/overhaul/showcase"
+title = "Showcase video"
 
 # 文档索引。可选。file 相对归档根，lang 为建议项，title 缺省取文件名主干。
 [[docs]]
@@ -264,7 +278,7 @@ title = "关于"
 4. 按第 10 节校验元数据。出现错误时拒绝该包；出现警告时导入并记录该情形。
 5. 只复制载荷。读取方不得把 `Mod_Information.toml`、`ModInformation.toml`、`README.md`、`LICENSE` 或 `DOCS/` 复制进游戏的模组目录。
 6. 在读取方自己的库中保留元数据与文档：`id` 被接受时以 `id` 为键，否则以 `name` 与归档文件名这一对为键，存放形式由读取方自定。静默丢弃不被允许；无法保存时读取方必须报告。
-7. 记录已安装的 `version_name` 与 `version_code`，供后续包与之比较。
+7. 记录已安装的 `version_code` 与 `version_name`，供后续包与之比较：后续包的 `version_code` 更大，或两者相等而 `version_name` 按第 6.3 节的比较更大时，该后续包为较新的发布。
 
 读取方不得在导入过程中修改载荷。能够停用已安装模组的读取方必须保持载荷原样，把停用状态表示在载荷之外。
 
@@ -292,10 +306,12 @@ title = "关于"
 | `version_code` 为负数 | 错误 |
 | `game_version` 为空 | 错误 |
 | `authors` 为空数组或含空字符串 | 错误 |
-| `update_code` 为负数 | 错误 |
-| `id` 不匹配第 6.3 节的正则 | 警告；忽略该字段，标识按第 6.3 节回退 |
+| 可选字段的类型与第 6.3 节声明的不符 | 错误 |
+| `id` 是字符串但不匹配第 6.3 节的正则 | 警告；忽略该字段，标识按第 6.3 节回退 |
 | `description` 超过 200 个字符或跨多行 | 错误 |
-| `homepage` 不是绝对 `https` URL | 警告；忽略该字段 |
+| `links` 的条目不是表，或 `links[].title` 不是字符串 | 错误 |
+| `links[].url` 缺失或不是字符串 | 错误 |
+| `links[].url` 不是绝对 `https` URL | 警告；忽略该条目 |
 | `license` 存在但 `LICENSE` 缺失 | 警告 |
 | `docs[].file` 不是字符串、不是相对路径，或含 `..` 路径段 | 错误 |
 | `docs[].file` 指向不存在的条目 | 警告；忽略该条目 |

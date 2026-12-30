@@ -171,14 +171,13 @@ root, beside the payload.
 | `spec_version` | integer | REQUIRED | Format version the package conforms to. This document defines version `1`. |
 | `name` | string | REQUIRED | Display name, 1 to 64 Unicode characters. |
 | `version_name` | string | REQUIRED | Mod version as `X.Y.Z`: three decimal integers without leading zeros. |
-| `version_code` | integer | REQUIRED | Non-negative integer that orders releases of one mod. |
+| `version_code` | integer | REQUIRED | Non-negative integer that orders releases of one mod; a greater value denotes a newer release. |
 | `game_version` | string | REQUIRED | Non-empty game release the payload targets, for example `"13.2.0"`. |
 | `authors` | array of strings | REQUIRED | One or more non-empty author names. |
 | `id` | string | OPTIONAL | Stable identifier matching `[a-z0-9][a-z0-9._-]{0,63}`. |
-| `update_code` | integer | OPTIONAL | Producer-defined non-negative integer that signals an update; a greater value denotes a newer release. Absent means `0`. |
 | `license` | string | OPTIONAL | SPDX licence expression, for example `"MIT"`. |
 | `description` | string | OPTIONAL | One line of plain text, at most 200 Unicode characters. |
-| `homepage` | string | OPTIONAL | Absolute `https` URL. |
+| `links` | array of tables | OPTIONAL | Links the consumer presents to the user; see below. |
 | `docs` | array of tables | OPTIONAL | Index of documentation pages; see section 7.3. |
 
 A consumer MUST ignore fields it does not define. A consumer MUST NOT reject a package because an
@@ -186,6 +185,20 @@ OPTIONAL field is absent.
 
 When `id` is absent, or is present and ignored under section 10, a consumer identifies the mod by the
 pair of its `name` and the archive file name.
+
+Releases of one mod are ordered by `version_code` first. When two packages carry the same
+`version_code`, their `version_name` values are compared component by component as integers; the
+greater one is the newer release.
+
+Each entry of `links` accepts:
+
+| Field | Type | Requirement | Meaning |
+| --- | --- | --- | --- |
+| `url` | string | REQUIRED | Absolute `https` URL. |
+| `title` | string | OPTIONAL | Display title. Absent means the URL is shown as its own text. |
+
+A consumer that shows package information to a user SHOULD present every accepted link with its
+title and URL. A consumer without a link-capable interface MAY ignore the field.
 
 ### 6.4 Example
 
@@ -202,11 +215,8 @@ name = "Example Overhaul"
 # Mod version. REQUIRED. X.Y.Z, three decimal integers without leading zeros.
 version_name = "1.0.0"
 
-# Release order of the mod. REQUIRED. Non-negative integer.
+# Release order of the mod. REQUIRED. Non-negative; a greater value is a newer release.
 version_code = 1
-
-# Update marker. OPTIONAL. Non-negative; a greater value means a newer release. Absent means 0.
-update_code = 0
 
 # Game release the payload targets. REQUIRED. Non-empty.
 game_version = "13.2.0"
@@ -220,8 +230,15 @@ license = "MIT"
 # Description. OPTIONAL. One line of plain text, at most 200 characters.
 description = "Replaces unit equipment tables."
 
-# Homepage. OPTIONAL. Absolute https URL.
-homepage = "https://example.invalid/overhaul"
+# User-facing links. OPTIONAL. Each entry: url (REQUIRED, absolute https URL),
+# title (OPTIONAL, defaults to the URL).
+[[links]]
+url = "https://example.invalid/overhaul"
+title = "Mod page"
+
+[[links]]
+url = "https://example.invalid/overhaul/showcase"
+title = "Showcase video"
 
 # Documentation index. OPTIONAL. file is relative to the archive root,
 # lang is recommended, title defaults to the file stem.
@@ -319,8 +336,9 @@ A conforming consumer performs these steps in order.
    accepted and otherwise by the pair of `name` and the archive file name, in whatever form the
    consumer chooses. Silently discarding them is not permitted; a consumer that cannot store them
    MUST report that.
-7. Record the installed `version_name` and `version_code` so that a later package can be compared
-   against them.
+7. Record the installed `version_code` and `version_name` so that a later package can be compared
+   against them: a later package is newer when its `version_code` is greater, or when both values
+   are equal and its `version_name` is greater under the comparison in section 6.3.
 
 A consumer MUST NOT modify the payload during import. A consumer that can disable an installed mod
 MUST keep the payload unchanged and represent the disabled state outside it.
@@ -350,10 +368,12 @@ precedence over a general row.
 | `version_code` is negative | error |
 | `game_version` is empty | error |
 | `authors` is empty or contains an empty string | error |
-| `update_code` is negative | error |
-| `id` does not match the pattern of section 6.3 | warning; the field is ignored, and identity falls back as described in section 6.3 |
+| An OPTIONAL field has a type other than the one declared in section 6.3 | error |
+| `id` is a string that does not match the pattern of section 6.3 | warning; the field is ignored, and identity falls back as described in section 6.3 |
 | `description` is longer than 200 characters or spans more than one line | error |
-| `homepage` is not an absolute `https` URL | warning; the field is ignored |
+| A `links` entry is not a table, or `links[].title` is not a string | error |
+| `links[].url` is missing or is not a string | error |
+| `links[].url` is not an absolute `https` URL | warning; the entry is ignored |
 | `license` is present but `LICENSE` is absent | warning |
 | `docs[].file` is not a string, is not a relative path, or contains a `..` segment | error |
 | `docs[].file` names an entry that is absent | warning; the entry is ignored |
