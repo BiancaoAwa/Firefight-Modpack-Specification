@@ -190,18 +190,41 @@ pair of its `name` and the archive file name.
 ### 6.4 Example
 
 ```toml
+# Format version the package conforms to. REQUIRED. This document defines 1.
 spec_version = 1
+
+# Stable identifier. OPTIONAL. Must match [a-z0-9][a-z0-9._-]{0,63}.
 id = "example-overhaul"
+
+# Display name. REQUIRED. 1 to 64 Unicode characters.
 name = "Example Overhaul"
+
+# Mod version. REQUIRED. X.Y.Z, three decimal integers without leading zeros.
 version_name = "1.0.0"
+
+# Release order of the mod. REQUIRED. Non-negative integer.
 version_code = 1
+
+# Update marker. OPTIONAL. Non-negative; a greater value means a newer release. Absent means 0.
 update_code = 0
+
+# Game release the payload targets. REQUIRED. Non-empty.
 game_version = "13.2.0"
+
+# Authors. REQUIRED. One or more non-empty names.
 authors = ["Example Author"]
+
+# Licence. OPTIONAL. SPDX expression; should agree with the LICENSE file.
 license = "MIT"
+
+# Description. OPTIONAL. One line of plain text, at most 200 characters.
 description = "Replaces unit equipment tables."
+
+# Homepage. OPTIONAL. Absolute https URL.
 homepage = "https://example.invalid/overhaul"
 
+# Documentation index. OPTIONAL. file is relative to the archive root,
+# lang is recommended, title defaults to the file stem.
 [[docs]]
 file = "DOCS/About.md"
 lang = "en"

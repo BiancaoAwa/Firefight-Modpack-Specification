@@ -158,18 +158,40 @@
 ### 6.4 示例
 
 ```toml
+# 包遵循的格式版本。必需。本文定义 1。
 spec_version = 1
+
+# 稳定标识。可选。必须匹配 [a-z0-9][a-z0-9._-]{0,63}。
 id = "example-overhaul"
+
+# 展示名。必需。1 至 64 个 Unicode 字符。
 name = "Example Overhaul"
+
+# 模组版本。必需。X.Y.Z，三个无前导零的十进制整数。
 version_name = "1.0.0"
+
+# 同一模组各次发布的排序。必需。非负整数。
 version_code = 1
+
+# 更新标记。可选。非负整数；数值越大发布越新。缺省为 0。
 update_code = 0
+
+# 载荷针对的游戏版本。必需。非空。
 game_version = "13.2.0"
+
+# 作者。必需。一位或多位非空的作者名。
 authors = ["Example Author"]
+
+# 许可证。可选。SPDX 表达式；应与 LICENSE 文件一致。
 license = "MIT"
+
+# 描述。可选。单行纯文本，最多 200 个字符。
 description = "Replaces unit equipment tables."
+
+# 主页。可选。绝对 https URL。
 homepage = "https://example.invalid/overhaul"
 
+# 文档索引。可选。file 相对归档根，lang 为建议项，title 缺省取文件名主干。
 [[docs]]
 file = "DOCS/About.md"
 lang = "en"
