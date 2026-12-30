@@ -27,8 +27,9 @@ Consumers read packages: the in-game mod manager and any tool that inspects or i
 
 ### 1.4 Language
 
-The English text of this document is normative. Translations, including `docs/spec.zh.md`, follow
-it; where they differ, the English text prevails.
+The English text of this document is normative. Translations follow it: `docs/spec.zh.md`
+(Simplified Chinese), `docs/spec.zh-TW.md` (Traditional Chinese, Taiwan usage) and `docs/spec.ru.md`
+(Russian). Where a translation and the English text differ, the English text prevails.
 
 ## 2. Conformance
 
@@ -79,7 +80,7 @@ A package is a ZIP archive.
 
 - Producers SHOULD name the file with the `.ffmod` extension.
 - Consumers MUST accept both `.ffmod` and `.zip` regardless of the extension present.
-- Producers MUST compress every entry with method store or deflate. Consumers MUST support both.
+- Producers MUST compress every entry with the store or deflate method. Consumers MUST support both.
   Encryption and every other compression method are outside this format.
 
 ### 4.2 Entry names
@@ -165,6 +166,8 @@ root, beside the payload.
   the underscored name when both are present.
 
 ### 6.3 Fields
+
+In this section `X.Y.Z` denotes three non-negative decimal integers without leading zeros.
 
 | Field | Type | Requirement | Meaning |
 | --- | --- | --- | --- |
@@ -402,7 +405,7 @@ precedence over a general row.
 | `links[].url` is missing or is not a string | error |
 | `links[].url` is not an absolute `https` URL | warning; the entry is ignored |
 | `license` is present but `LICENSE` is absent | warning |
-| `docs[].file` is not a string, is not a relative path, or contains a `..` segment | error |
+| `docs[].file` is not a string, is absolute, uses a separator other than `/`, or contains a `..` segment | error |
 | `docs[].file` names an entry that is absent | warning; the entry is ignored |
 
 An error rejects the package. A warning imports it and records the condition for display.

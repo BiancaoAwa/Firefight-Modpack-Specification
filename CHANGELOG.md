@@ -15,8 +15,9 @@
 - Validation table that separates errors from warnings and covers archive entries, payload
   discovery, metadata fields and documentation references.
 - Compatibility rules for future changes to the format.
-- Chinese translation of the specification at `docs/spec.zh.md`.
-- Statement that the English text is normative and the Chinese file is its translation.
+- Translations of the specification: Simplified Chinese at `docs/spec.zh.md`, Traditional Chinese
+  with Taiwan usage at `docs/spec.zh-TW.md`, and Russian at `docs/spec.ru.md`.
+- Statement that the English text is normative and the translated files follow it.
 - Definition of a bundle: an archive carrying several mods belongs to a separate format outside
   this document.
 

@@ -8,14 +8,17 @@ Version 0.1.0. A package declares `spec_version = "0.1.0"`.
 A package carries one mod. An archive carrying several mods is a bundle and belongs to a separate
 format outside this document.
 
-The English text in `docs/spec.md` is normative; `docs/spec.zh.md` is its Chinese translation.
+The English text in `docs/spec.md` is normative. Translations: `docs/spec.zh.md` (Simplified
+Chinese), `docs/spec.zh-TW.md` (Traditional Chinese, Taiwan usage) and `docs/spec.ru.md` (Russian).
 
 ## Documents
 
 | Path | Content |
 | --- | --- |
 | `docs/spec.md` | Normative specification, English. |
-| `docs/spec.zh.md` | Chinese translation of the specification. |
+| `docs/spec.zh.md` | Simplified Chinese translation. |
+| `docs/spec.zh-TW.md` | Traditional Chinese translation, Taiwan usage. |
+| `docs/spec.ru.md` | Russian translation. |
 | `docs/flow.md` | Repository structure, publishing, pending work. |
 | `CHANGELOG.md` | Document versions and their entries. |
 | `LICENSE` | Licence text, CC BY-SA 4.0. |
